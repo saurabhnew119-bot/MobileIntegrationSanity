@@ -83,7 +83,7 @@ def run_session(integ: Integration, platform: str | None, udid: str | None, inst
         if not mitm_ca_cert():
             warn("mitmproxy CA cert not found yet - HTTPS bodies cannot be decrypted until the phone trusts it. "
                  "Run:  mobsanity setup-cert --platform " + platform)
-        notes.append(device.set_proxy(pc_ip, port, android_mode))
+        notes.append(device.set_proxy(pc_ip, proxy.port, android_mode))
 
         # Install if requested
         artifact = app.get("apk") if platform == "android" else app.get("ipa")
@@ -127,7 +127,7 @@ def run_session(integ: Integration, platform: str | None, udid: str | None, inst
             except Exception:
                 pass
         try:
-            device.clear_proxy(port)
+            device.clear_proxy(proxy.port)
         except Exception as e:
             warn(f"Could not clear device proxy: {e}")
         proxy.stop()

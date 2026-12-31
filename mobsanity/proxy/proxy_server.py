@@ -6,7 +6,7 @@ import sys
 import time
 from pathlib import Path
 
-from ..util import venv_bin, wait_for_port, port_open, info, ok, warn
+from ..util import venv_bin, wait_for_port, free_port, info, ok, warn
 
 ADDON = Path(__file__).resolve().parent / "recorder_addon.py"
 
@@ -21,9 +21,12 @@ class ProxyServer:
         self.log_file = None
 
     def start(self):
-        if port_open("127.0.0.1", self.port):
-            raise RuntimeError(f"Port {self.port} is already in use (another mitmdump/Charles/Fiddler?). "
-                               f"Stop it or change proxy.port in integration.yaml.")
+        # proxy.port is the preferred port; if another mitmdump/Charles/Fiddler holds it, use the next free one.
+        # Callers must read self.port after start() (the device proxy is pointed at it).
+        preferred = self.port
+        self.port = free_port(preferred, self.listen_host)
+        if self.port != preferred:
+            warn(f"Port {preferred} is in use; using {self.port} instead.")
         cfg = dict(self.capture)
         cfg["session_dir"] = str(self.session_dir)
         cfg_path = self.session_dir / "capture.json"

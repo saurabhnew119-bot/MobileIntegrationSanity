@@ -72,6 +72,26 @@ def port_open(host: str, port: int, timeout=0.5) -> bool:
         return s.connect_ex((host, port)) == 0
 
 
+def port_free(port: int, listen_host: str = "127.0.0.1") -> bool:
+    """Nothing answers on the port and it can be bound on listen_host."""
+    if port_open("127.0.0.1", port):
+        return False
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        try:
+            s.bind((listen_host, port))
+            return True
+        except OSError:
+            return False
+
+
+def free_port(preferred: int, listen_host: str = "127.0.0.1", tries: int = 50) -> int:
+    """preferred if it is free, else the next free port above it."""
+    for port in range(preferred, min(preferred + tries, 65536)):
+        if port_free(port, listen_host):
+            return port
+    raise RuntimeError(f"No free port in {preferred}-{preferred + tries - 1}")
+
+
 def wait_for_port(host: str, port: int, timeout=20) -> bool:
     end = time.time() + timeout
     while time.time() < end:
